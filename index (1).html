@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>车管数据平台</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;background:#f0f2f5;color:#333;min-height:100vh}
+
+.topbar{background:#1a1a2e;padding:0 20px;height:50px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}
+.topbar h1{color:#fff;font-size:16px;font-weight:500}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.topbar-user{color:#aaa;font-size:12px}
+.topbar .btn-top{color:#aaa;font-size:13px;cursor:pointer;background:none;border:none}
+.topbar .btn-top:hover{color:#fff}
+
+.container{max-width:900px;margin:0 auto;padding:16px}
+
+.login{display:flex;align-items:center;justify-content:center;min-height:100vh;background:#f0f2f5}
+.login-box{background:#fff;border-radius:12px;padding:32px;width:340px;box-shadow:0 2px 12px rgba(0,0,0,.08)}
+.login-box h2{text-align:center;margin-bottom:6px;font-size:18px;color:#1a1a2e}
+.login-box .sub{text-align:center;font-size:13px;color:#999;margin-bottom:20px}
+.login-box input{width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;margin-bottom:10px;outline:none}
+.login-box input:focus{border-color:#1a1a2e}
+.login-box button{width:100%;padding:10px;background:#1a1a2e;color:#fff;border:none;border-radius:8px;font-size:14px;cursor:pointer;margin-top:4px}
+.login-box button:hover{background:#16213e}
+.login-box .hint{text-align:center;font-size:11px;color:#bbb;margin-top:14px;line-height:1.6}
+.login-box .err{color:#e74c3c;font-size:13px;text-align:center;margin-top:8px;display:none}
+
+.login-tabs{display:flex;gap:6px;margin-bottom:16px}
+.login-tab{flex:1;padding:10px;border:2px solid #eee;border-radius:8px;background:#fff;font-size:13px;cursor:pointer;transition:.2s;text-align:center;font-family:inherit}
+.login-tab:hover{border-color:#1a1a2e}
+.login-tab.on{border-color:#1a1a2e;background:#f0f1f5;font-weight:600}
+
+.card{background:#fff;border-radius:10px;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.card-title{font-size:15px;font-weight:600;margin-bottom:14px;color:#1a1a2e;display:flex;align-items:center;gap:6px}
+
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.form-row.tri{grid-template-columns:1fr 1fr 1fr}
+.form-group{display:flex;flex-direction:column;gap:4px}
+.form-group label{font-size:12px;color:#888}
+.form-group input,.form-group select{padding:8px 10px;border:1px solid #e0e0e0;border-radius:6px;font-size:14px;outline:none}
+.form-group input:focus,.form-group select:focus{border-color:#1a1a2e}
+
+.btn-row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.btn{padding:9px 20px;border:none;border-radius:8px;font-size:14px;cursor:pointer;font-family:inherit}
+.btn-main{background:#1a1a2e;color:#fff}
+.btn-main:hover{background:#16213e}
+.btn-ghost{background:#f5f5f5;color:#666}
+.btn-ghost:hover{background:#eee}
+.btn-sm{padding:6px 14px;font-size:13px}
+.btn-del{background:none;color:#ccc;font-size:12px;cursor:pointer;border:none}
+.btn-del:hover{color:#e74c3c}
+
+.tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:12px;font-weight:500}
+.tag-green{background:#e8f5e9;color:#2e7d32}
+.tag-yellow{background:#fff8e1;color:#f57f17}
+.tag-blue{background:#e3f2fd;color:#1565c0}
+
+.tbl{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+.tbl th{text-align:left;padding:8px 10px;font-size:12px;color:#999;border-bottom:2px solid #f0f0f0;font-weight:500;white-space:nowrap}
+.tbl td{padding:8px 10px;border-bottom:1px solid #f5f5f5;white-space:nowrap}
+.tbl tr:hover td{background:#fafafa}
+.tbl-wrap{overflow-x:auto}
+
+.stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
+.stat{padding:14px;border-radius:8px;background:#f8f9fa}
+.stat .lb{font-size:12px;color:#999;margin-bottom:4px}
+.stat .vl{font-size:20px;font-weight:700}
+.stat .vl.good{color:#2e7d32}
+.stat .vl.warn{color:#f57f17}
+.stat .vl.bad{color:#c62828}
+.stat .sub{font-size:11px;color:#aaa;margin-top:2px}
+
+.progress{margin:12px 0}
+.progress .info{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;color:#666}
+.progress .bar{height:6px;background:#eee;border-radius:3px;overflow:hidden}
+.progress .bar .fill{height:100%;border-radius:3px;transition:width .5s}
+.progress .bar .fill.ok{background:#2e7d32}
+.progress .bar .fill.mid{background:#f57f17}
+.progress .bar .fill.lo{background:#c62828}
+
+.goal{padding:14px;border-radius:8px;border:1px solid #f0f0f0;margin-bottom:10px}
+.goal .gt{font-size:14px;font-weight:600;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.goal .gt i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.goal .gr{display:flex;justify-content:space-between;font-size:13px;padding:3px 0;color:#666}
+.goal .gr span:last-child{font-weight:500;color:#333}
+
+.empty{text-align:center;padding:40px;color:#ccc;font-size:14px}
+
+.import-area{border:2px dashed #ddd;border-radius:8px;padding:24px;text-align:center;cursor:pointer;transition:.2s;margin-bottom:12px}
+.import-area:hover{border-color:#1a1a2e;background:#fafafa}
+.import-area.dragover{border-color:#1a1a2e;background:#f0f1f5}
+.import-area input[type=file]{display:none}
+.import-area p{font-size:13px;color:#888;margin-top:6px}
+.import-info{font-size:12px;color:#888;background:#f8f9fa;padding:10px 14px;border-radius:6px;margin-bottom:12px;line-height:1.8}
+.import-info b{color:#666}
+.import-preview{max-height:220px;overflow:auto;margin:10px 0;font-size:12px;border:1px solid #eee;border-radius:6px}
+.import-preview table{width:100%;border-collapse:collapse}
+.import-preview th{background:#f5f5f5;padding:5px 8px;text-align:left;font-size:11px;color:#666;border-bottom:1px solid #eee;position:sticky;top:0}
+.import-preview td{padding:5px 8px;border-bottom:1px solid #f8f8f8;font-size:11px}
+.import-preview tr:hover td{background:#fafafa}
+
+.modal-mask{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.4);z-index:200;display:none;align-items:center;justify-content:center}
+.modal-mask.show{display:flex}
+.modal{background:#fff;border-radius:12px;padding:24px;width:360px;max-width:90vw;box-shadow:0 8px 32px rgba(0,0,0,.15)}
+.modal h3{font-size:16px;margin-bottom:16px}
+.modal input{width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;margin-bottom:10px;outline:none;font-family:inherit}
+.modal input:focus{border-color:#1a1a2e}
+.modal .btn-row{margin-top:16px;justify-content:flex-end}
+
+.toast{position:fixed;top:60px;left:50%;transform:translateX(-50%) translateY(-10px);background:#333;color:#fff;padding:8px 20px;border-radius:8px;font-size:13px;opacity:0;transition:.3s;z-index:999;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media(max-width:500px){.form-row,.form-row.tri{grid-template-columns:1fr}.stat-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<!-- 修改密码 -->
+<div class="modal-mask" id="passModal">
+  <div class="modal">
+    <h3>🔑 修改密码</h3>
+    <input id="passOld" type="password" placeholder="当前密码">
+    <input id="passNew" type="password" placeholder="新密码">
+    <input id="passNew2" type="password" placeholder="确认新密码">
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="closeModal('passModal')">取消</button>
+      <button class="btn btn-main" onclick="changePass()">确认修改</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ 登录页 ═══ -->
+<div id="loginPage" class="login">
+  <div class="login-box">
+    <h2>🚗 车管数据平台</h2>
+    <div class="sub">车管录入 · 司机查看</div>
+    <div class="login-tabs">
+      <button class="login-tab on" onclick="switchTab('mgr',this)">车管登录</button>
+      <button class="login-tab" onclick="switchTab('drv',this)">司机查数据</button>
+    </div>
+    <div id="mgrFields">
+      <input id="lu" placeholder="账号">
+      <input id="lp" type="password" placeholder="密码">
+    </div>
+    <div id="drvFields" style="display:none">
+      <input id="drvName" placeholder="请输入您的姓名" style="font-size:15px;padding:12px">
+    </div>
+    <p class="err" id="lerr"></p>
+    <button onclick="doLogin()" id="loginBtn">登 录</button>
+    <p class="hint" id="loginHint">车管默认账号：admin / admin123</p>
+  </div>
+</div>
+
+<!-- ═══ 车管端 ═══ -->
+<div id="mgrPage" style="display:none">
+  <div class="topbar">
+    <h1>车管管理后台</h1>
+    <div class="topbar-right">
+      <span class="topbar-user" id="mgrLabel"></span>
+      <button class="btn-top" onclick="openModal('passModal')">🔑</button>
+      <button class="btn-top" onclick="logout()">退出</button>
+    </div>
+  </div>
+  <div class="container">
+
+    <!-- 批量导入 -->
+    <div class="card">
+      <div class="card-title" style="cursor:pointer" onclick="toggleImport()">📥 批量导入 <span id="importArrow" style="margin-left:auto;font-size:12px;color:#999;font-weight:400">▼ 展开</span></div>
+      <div id="importBody" style="display:none">
+        <div class="import-info">
+          <b>支持格式：</b>Excel（.xls / .xlsx）或 CSV<br>
+          表头：滴滴数据取值日期、姓名、车牌号、当前是否入围、档位、本月绑车天数、日均服务分、工作日高峰计费、昨日高峰计费、本月完单数、昨日完单、总基础流水、昨日基础流水、当前入围门槛、总计费时长、当前入围差额、剩余每天最低计费时长、本月剩余时长、昨日计费时长、工作日高峰计费占比≥45%、快优订单占比、快优单量、累计工作日高峰计费、昨日累计时长、昨日累计流水、昨日累计完单、本月剩余天数
+        </div>
+        <div class="import-area" id="dropZone" onclick="document.getElementById('xlsFile').click()">
+          <div style="font-size:32px">📊</div>
+          <b>点击上传 Excel 或 CSV 文件</b>
+          <p>支持 .xls / .xlsx / .csv，也可拖拽</p>
+          <input type="file" id="xlsFile" accept=".xls,.xlsx,.csv" onchange="handleFile(this)">
+        </div>
+        <div id="importPreview"></div>
+        <div class="btn-row">
+          <button class="btn btn-main" onclick="doImport()">📥 确认导入</button>
+          <button class="btn btn-ghost" onclick="clearImport()">清空</button>
+          <button class="btn btn-ghost btn-sm" onclick="downloadTemplate()">📄 下载模板</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 手动录入 -->
+    <div class="card">
+      <div class="card-title">📝 手动录入</div>
+      <div class="form-row">
+        <div class="form-group"><label>司机姓名</label><input id="d_name" placeholder="例：李昌强"></div>
+        <div class="form-group"><label>车牌号</label><input id="d_plate" placeholder="例：京A12345"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>取值日期</label><input id="d_date" type="date"></div>
+        <div class="form-group"><label>当前是否入围</label>
+          <select id="d_status"><option value="">-</option><option>是</option><option>否</option></select>
+        </div>
+      </div>
+      <div class="form-row tri">
+        <div class="form-group"><label>档位</label>
+          <select id="d_tier"><option value="">-</option><option>S+</option><option>S</option><option>A</option><option>B</option><option>C</option></select>
+        </div>
+        <div class="form-group"><label>本月绑车天数</label><input id="d_bindDays" type="number" placeholder="如 12"></div>
+        <div class="form-group"><label>日均服务分</label><input id="d_score" type="number" step="0.01" placeholder="如 100.63"></div>
+      </div>
+      <div class="form-row tri">
+        <div class="form-group"><label>工作日高峰计费(h)</label><input id="d_peakHours" type="number" step="0.01"></div>
+        <div class="form-group"><label>昨日高峰计费(h)</label><input id="d_yPeakHours" type="number" step="0.01"></div>
+        <div class="form-group"><label>工作日高峰占比(%)</label><input id="d_peak" type="number" step="0.01"></div>
+      </div>
+      <div class="form-row tri">
+        <div class="form-group"><label>本月完单数</label><input id="d_mOrders" type="number"></div>
+        <div class="form-group"><label>昨日完单</label><input id="d_yOrders" type="number"></div>
+        <div class="form-group"><label>快优单量</label><input id="d_expressQty" type="number"></div>
+      </div>
+      <div class="form-row tri">
+        <div class="form-group"><label>快优订单占比(%)</label><input id="d_express" type="number" step="0.01"></div>
+        <div class="form-group"><label>总基础流水(元)</label><input id="d_mIncome" type="number" step="0.01"></div>
+        <div class="form-group"><label>昨日基础流水(元)</label><input id="d_yIncome" type="number" step="0.01"></div>
+      </div>
+      <div class="form-row tri">
+        <div class="form-group"><label>当前入围门槛(h)</label><input id="d_threshold" type="number" step="0.01" placeholder="如 93.5"></div>
+        <div class="form-group"><label>总计费时长(h)</label><input id="d_hours" type="number" step="0.01"></div>
+        <div class="form-group"><label>当前入围差额(h)</label><input id="d_gap" type="number" step="0.01"></div>
+      </div>
+      <div class="form-row tri">
+        <div class="form-group"><label>剩余每天最低计费(h)</label><input id="d_dailyMin" type="number" step="0.01"></div>
+        <div class="form-group"><label>本月剩余时长(h)</label><input id="d_monthRemainH" type="number" step="0.01"></div>
+        <div class="form-group"><label>昨日计费时长(h)</label><input id="d_yHours" type="number" step="0.01"></div>
+      </div>
+      <div class="form-row tri">
+        <div class="form-group"><label>累计工作日高峰(h)</label><input id="d_totalPeak" type="number" step="0.01"></div>
+        <div class="form-group"><label>昨日累计时长(h)</label><input id="d_yTotalHours" type="number" step="0.01"></div>
+        <div class="form-group"><label>昨日累计流水(元)</label><input id="d_yTotalIncome" type="number" step="0.01"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>昨日累计完单</label><input id="d_yTotalOrders" type="number"></div>
+        <div class="form-group"><label>本月剩余天数</label><input id="d_monthRemainDays" type="number"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-main" onclick="saveRecord()">💾 保存</button>
+        <button class="btn btn-ghost" onclick="clearForm()">清空</button>
+      </div>
+    </div>
+
+    <!-- 数据列表 -->
+    <div class="card">
+      <div class="card-title">📋 已录入记录 <span style="margin-left:auto;font-size:12px;color:#999;font-weight:400" id="dataCount"></span></div>
+      <div class="tbl-wrap" id="dataList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ 司机端 ═══ -->
+<div id="drvPage" style="display:none">
+  <div class="topbar">
+    <h1>我的数据</h1>
+    <div class="topbar-right">
+      <span class="topbar-user" id="drvLabel"></span>
+      <button class="btn-top" onclick="logout()">返回</button>
+    </div>
+  </div>
+  <div class="container" id="drvContent"></div>
+</div>
+
+<script>
+const K_DATA='vm_data3', K_AUTH='vm_auth', K_SESSION='vm_session';
+
+function getData(){return JSON.parse(localStorage.getItem(K_DATA)||'[]')}
+function saveData(d){localStorage.setItem(K_DATA,JSON.stringify(d))}
+function getAuth(){return JSON.parse(localStorage.getItem(K_AUTH)||'{"user":"admin","pass":"admin123"}')}
+function setAuth(a){localStorage.setItem(K_AUTH,JSON.stringify(a))}
+function getSession(){return JSON.parse(localStorage.getItem(K_SESSION)||'null')}
+function setSession(s){localStorage.setItem(K_SESSION,JSON.stringify(s))}
+function today(){return new Date().toISOString().slice(0,10)}
+
+// ═══ 登录 ═══
+let loginType='mgr';
+
+function switchTab(type,btn){
+  loginType=type;
+  document.querySelectorAll('.login-tab').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById('lerr').style.display='none';
+  document.getElementById('mgrFields').style.display=type==='mgr'?'':'none';
+  document.getElementById('drvFields').style.display=type==='drv'?'':'none';
+  document.getElementById('loginBtn').textContent=type==='mgr'?'登 录':'查看数据';
+  document.getElementById('loginHint').textContent=type==='mgr'?'车管默认账号：admin / admin123':'输入车管录入的姓名即可查看';
+}
+
+function doLogin(){
+  document.getElementById('lerr').style.display='none';
+  if(loginType==='drv'){
+    const name=document.getElementById('drvName').value.trim();
+    if(!name){showErr('请输入您的姓名');return}
+    const records=getData().filter(r=>r.name===name);
+    if(!records.length){showErr('未找到「'+name+'」的数据，请确认姓名是否正确');return}
+    setSession({role:'driver',name});
+    enterApp();
+    return;
+  }
+  const u=document.getElementById('lu').value.trim();
+  const p=document.getElementById('lp').value;
+  if(!u||!p){showErr('请输入账号密码');return}
+  const auth=getAuth();
+  if(u!==auth.user||p!==auth.pass){showErr('账号或密码错误');return}
+  setSession({role:'mgr',name:'车管管理员'});
+  enterApp();
+}
+
+function showErr(msg){const el=document.getElementById('lerr');el.textContent=msg;el.style.display='block'}
+
+function enterApp(){
+  const s=getSession();
+  if(!s){showLogin();return}
+  document.getElementById('loginPage').style.display='none';
+  if(s.role==='mgr'){
+    document.getElementById('mgrPage').style.display='block';
+    document.getElementById('drvPage').style.display='none';
+    document.getElementById('mgrLabel').textContent='👤 车管管理员';
+    document.getElementById('d_date').value=today();
+    renderDataList();
+  }else{
+    document.getElementById('mgrPage').style.display='none';
+    document.getElementById('drvPage').style.display='block';
+    document.getElementById('drvLabel').textContent='👤 '+s.name;
+    renderDrvView();
+  }
+}
+
+function showLogin(){
+  document.getElementById('loginPage').style.display='flex';
+  document.getElementById('mgrPage').style.display='none';
+  document.getElementById('drvPage').style.display='none';
+  localStorage.removeItem(K_SESSION);
+}
+
+function logout(){
+  localStorage.removeItem(K_SESSION);
+  showLogin();
+}
+
+// ═══ 修改密码 ═══
+function openModal(id){document.getElementById(id).classList.add('show')}
+function closeModal(id){document.getElementById(id).classList.remove('show')}
+
+function changePass(){
+  const old=document.getElementById('passOld').value;
+  const p1=document.getElementById('passNew').value;
+  const p2=document.getElementById('passNew2').value;
+  const auth=getAuth();
+  if(old!==auth.pass){show('当前密码错误');return}
+  if(!p1){show('请输入新密码');return}
+  if(p1!==p2){show('两次密码不一致');return}
+  auth.pass=p1;
+  setAuth(auth);
+  closeModal('passModal');
+  show('✅ 密码已修改');
+  document.getElementById('passOld').value='';
+  document.getElementById('passNew').value='';
+  document.getElementById('passNew2').value='';
+}
+
+// ═══ 数据操作 ═══
+function n(id){const v=document.getElementById(id).value;return v===''?null:+v}
+
+function saveRecord(){
+  const name=document.getElementById('d_name').value.trim();
+  const date=document.getElementById('d_date').value;
+  if(!name){show('请填司机姓名');return}
+  if(!date){show('请选择日期');return}
+  const rec={
+    id:Date.now()+Math.random()*1000|0,
+    name,date,
+    plate:document.getElementById('d_plate').value.trim()||null,
+    status:document.getElementById('d_status').value,
+    tier:document.getElementById('d_tier').value||null,
+    bindDays:n('d_bindDays'),score:n('d_score'),
+    peakHours:n('d_peakHours'),yPeakHours:n('d_yPeakHours'),
+    peak:n('d_peak'),mOrders:n('d_mOrders'),yOrders:n('d_yOrders'),
+    expressQty:n('d_expressQty'),express:n('d_express'),
+    mIncome:n('d_mIncome'),yIncome:n('d_yIncome'),
+    threshold:n('d_threshold'),hours:n('d_hours'),gap:n('d_gap'),
+    dailyMin:n('d_dailyMin'),monthRemainH:n('d_monthRemainH'),
+    yHours:n('d_yHours'),totalPeak:n('d_totalPeak'),
+    yTotalHours:n('d_yTotalHours'),yTotalIncome:n('d_yTotalIncome'),
+    yTotalOrders:n('d_yTotalOrders'),monthRemainDays:n('d_monthRemainDays')
+  };
+  // 自动计算入围状态
+  if(rec.threshold!=null && rec.hours!=null){
+    rec.status=rec.hours>=rec.threshold?'是':'否';
+  }
+  const data=getData();data.push(rec);saveData(data);
+  show('✅ 已保存');clearForm();renderDataList();
+}
+
+function clearForm(){
+  document.querySelectorAll('#mgrPage .form-group input, #mgrPage .form-group select').forEach(el=>{
+    if(el.type!=='date') el.value='';
+  });
+}
+
+function renderDataList(){
+  const data=getData().sort((a,b)=>b.id-a.id);
+  document.getElementById('dataCount').textContent=data.length+' 条';
+  const el=document.getElementById('dataList');
+  if(!data.length){el.innerHTML='<div class="empty">暂无数据</div>';return}
+  el.innerHTML=`<div style="margin-bottom:10px;display:flex;gap:8px;align-items:center">
+    <label style="font-size:13px;cursor:pointer"><input type="checkbox" id="checkAll" onchange="toggleAll(this)"> 全选</label>
+    <button class="btn btn-sm" style="background:#fce4ec;color:#c62828" onclick="batchDelete()">🗑 批量删除</button>
+    <span id="selCount" style="font-size:12px;color:#999"></span>
+  </div>
+  <table class="tbl"><thead><tr>
+    <th style="width:30px"></th>
+    <th>姓名</th><th>车牌</th><th>日期</th><th>入围</th><th>档位</th><th>服务分</th>
+    <th>高峰%</th><th>时长</th><th>完单</th><th>流水</th><th>差额</th><th></th>
+  </tr></thead><tbody>${data.map(r=>`<tr>
+    <td><input type="checkbox" class="row-check" value="${r.id}" onchange="updateSel()"></td>
+    <td style="font-weight:500">${r.name}</td><td>${r.plate||'-'}</td><td>${r.date}</td>
+    <td><span class="tag ${((r.threshold!=null && r.hours!=null)? r.hours>=r.threshold : (r.status==='是'||r.status==='已入围'))?'tag-green':'tag-yellow'}">${(r.threshold!=null && r.hours!=null)?(r.hours>=r.threshold?'是':'否'):r.status}</span></td>
+    <td>${r.tier||'-'}</td><td>${r.score??'-'}</td><td>${r.peak!=null?r.peak+'%':'-'}</td>
+    <td>${r.hours??'-'}h</td><td>${r.mOrders??'-'}</td><td>¥${r.mIncome??'-'}</td>
+    <td style="color:#c62828">${(r.gap||0)<0?r.gap:'-'}</td>
+    <td><button class="btn-del" onclick="delRec(${r.id})">删除</button></td>
+  </tr>`).join('')}</tbody></table>`;
+}
+
+function toggleAll(cb){
+  document.querySelectorAll('.row-check').forEach(c=>c.checked=cb.checked);
+  updateSel();
+}
+function updateSel(){
+  const n=document.querySelectorAll('.row-check:checked').length;
+  document.getElementById('selCount').textContent=n?n+' 条已选':'';
+}
+function batchDelete(){
+  const ids=[...document.querySelectorAll('.row-check:checked')].map(c=>+c.value);
+  if(!ids.length){show('请先勾选要删除的记录');return}
+  if(!confirm('确认删除选中的 '+ids.length+' 条记录？'))return;
+  saveData(getData().filter(r=>!ids.includes(r.id)));
+  renderDataList();show('✅ 已删除 '+ids.length+' 条');
+}
+
+function delRec(id){
+  if(!confirm('确认删除？'))return;
+  saveData(getData().filter(r=>r.id!==id));
+  renderDataList();show('已删除');
+}
+
+// ═══ 批量导入 ═══
+let pendingRows=[];
+function toggleImport(){
+  const b=document.getElementById('importBody'),a=document.getElementById('importArrow');
+  if(b.style.display==='none'){b.style.display='block';a.textContent='▲ 收起'}
+  else{b.style.display='none';a.textContent='▼ 展开'}
+}
+
+function handleFile(input){const f=input.files[0];if(f)readExcel(f);input.value=''}
+function readExcel(file){
+  const reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'});
+      parseRows(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''}));
+    }catch(err){show('解析失败：'+err.message)}
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+document.addEventListener('DOMContentLoaded',function(){
+  const z=document.getElementById('dropZone');
+  if(!z)return;
+  z.addEventListener('dragover',function(e){e.preventDefault();this.classList.add('dragover')});
+  z.addEventListener('dragleave',function(e){e.preventDefault();this.classList.remove('dragover')});
+  z.addEventListener('drop',function(e){e.preventDefault();this.classList.remove('dragover');if(e.dataTransfer.files[0])readExcel(e.dataTransfer.files[0])});
+});
+
+const COL_MAP=['date','name','plate','status','tier','bindDays','score','peakHours','yPeakHours','mOrders','yOrders','mIncome','yIncome','threshold','hours','gap','dailyMin','monthRemainH','yHours','peak','express','expressQty','totalPeak','yTotalHours','yTotalIncome','yTotalOrders','monthRemainDays'];
+
+function parseRows(json){
+  if(!json||json.length<2){document.getElementById('importPreview').innerHTML='<div style="padding:12px;font-size:12px;color:#999">文件为空</div>';pendingRows=[];return}
+  let hi=-1;
+  for(let i=0;i<Math.min(5,json.length);i++){const r=json[i].map(c=>String(c).trim());if(r.some(c=>c.includes('姓名'))||r.some(c=>c.includes('日期'))){hi=i;break}}
+  if(hi===-1)hi=0;
+  const rows=[];
+  for(let i=hi+1;i<json.length;i++){
+    const cols=json[i];if(!cols||!String(cols[0]||'').trim())continue;
+    const rec={};
+    COL_MAP.forEach((key,idx)=>{
+      let v=cols[idx];if(v==null||v===''){rec[key]=null;return}v=String(v).trim();
+      if(key==='date'){if(/^\d{5}$/.test(v)){const d=XLSX.SSF.parse_date_code(+v);if(d)v=`${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`}rec[key]=v}
+      else if(key==='status')rec[key]=v.includes('是')||v.includes('已')?'是':'否';
+      else if(key==='name'||key==='plate'||key==='tier')rec[key]=v||null;
+      else{const num=parseFloat(v);rec[key]=isNaN(num)?null:num}
+    });
+    if(rec.name)rows.push(rec);
+  }
+  pendingRows=rows;
+  const el=document.getElementById('importPreview');
+  if(!rows.length){el.innerHTML='<div style="padding:12px;font-size:12px;color:#999">未解析到数据</div>';return}
+  el.innerHTML=`<div style="padding:8px 0;font-size:12px;color:#2e7d32">✅ 解析到 <b>${rows.length}</b> 条记录</div>
+    <div class="import-preview"><table><thead><tr><th>姓名</th><th>车牌</th><th>日期</th><th>入围</th><th>档位</th><th>服务分</th><th>高峰%</th><th>时长</th><th>完单</th><th>流水</th><th>差额</th></tr></thead>
+    <tbody>${rows.map(r=>{const rOk=r.threshold!=null && r.hours!=null?r.hours>=r.threshold:(r.status==='是');return `<tr><td>${r.name||'-'}</td><td>${r.plate||'-'}</td><td>${r.date||'-'}</td><td><span class="tag ${rOk?'tag-green':'tag-yellow'}">${rOk?'是':'否'}</span></td><td>${r.tier||'-'}</td><td>${r.score??'-'}</td><td>${r.peak!=null?r.peak+'%':'-'}</td><td>${r.hours??'-'}h</td><td>${r.mOrders??'-'}</td><td>¥${r.mIncome??'-'}</td><td style="color:#c62828">${!rOk&&((r.gap||0)<0)?r.gap:'-'}</td></tr>`}).join('')}</tbody></table></div>`;
+}
+
+function doImport(){
+  if(!pendingRows.length){show('没有数据');return}
+  const all=getData();let n=0;
+  pendingRows.forEach(r=>{
+    if(!r.name)return;
+    // 自动计算入围状态
+    if(r.threshold!=null && r.hours!=null){
+      r.status=r.hours>=r.threshold?'是':'否';
+    }
+    all.push({...r,id:Date.now()+Math.random()*1000|0});n++
+  });
+  saveData(all);show(`✅ 导入 ${n} 条`);clearImport();renderDataList();
+}
+function clearImport(){pendingRows=[];document.getElementById('importPreview').innerHTML=''}
+function downloadTemplate(){
+  const h=['滴滴数据取值日期','姓名','车牌号','当前是否入围','档位','本月绑车天数','日均服务分','工作日高峰计费','昨日高峰计费','本月完单数','昨日完单','总基础流水','昨日基础流水','当前入围门槛','总计费时长','当前入围差额','剩余每天最低计费时长','本月剩余时长','昨日计费时长','工作日高峰计费占比≥45%','快优订单占比','快优单量','累计工作日高峰计费','昨日累计时长','昨日累计流水','昨日累计完单','本月剩余天数'];
+  const ws=XLSX.utils.aoa_to_sheet([h]);ws['!cols']=h.map(()=>({wch:14}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'司机数据');
+  XLSX.writeFile(wb,'车管数据导入模板.xlsx');
+}
+
+// ═══ 司机看板 ═══
+function renderDrvView(){
+  const s=getSession();
+  const records=getData().filter(r=>r.name===s.name).sort((a,b)=>b.id-a.id);
+  const el=document.getElementById('drvContent');
+  if(!records.length){el.innerHTML='<div class="card"><div class="empty">暂无数据</div></div>';return}
+
+  const r=records[0];
+  const peakOk=(r.peak||0)>=45;
+  const totalH=r.hours||0;
+  const thresholdVal=r.threshold||0;
+  const thresholdOk=thresholdVal>0 && totalH>=thresholdVal;
+
+  el.innerHTML=`
+    <div class="card">
+      <div style="margin-bottom:14px">
+        <div style="font-size:18px;font-weight:700">${s.name}</div>
+        <div style="font-size:13px;color:#999;margin-top:2px">
+          📅 ${r.date}${r.plate?' · 🚗 '+r.plate:''}
+          · <span class="tag ${thresholdOk?'tag-green':'tag-yellow'}">${thresholdOk?'是':'否'}</span>
+          ${r.tier?' · <span class="tag tag-blue">'+r.tier+'</span>':''}
+        </div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat"><div class="lb">日均服务分</div><div class="vl ${r.score>=100?'good':'warn'}">${r.score??'-'}</div></div>
+        <div class="stat"><div class="lb">本月完单</div><div class="vl">${r.mOrders??'-'}</div><div class="sub">昨日 ${r.yOrders??0} 单</div></div>
+        <div class="stat"><div class="lb">总计费时长</div><div class="vl">${totalH}h</div><div class="sub">昨日 ${r.yHours??0}h</div></div>
+        <div class="stat"><div class="lb">总基础流水</div><div class="vl">¥${r.mIncome??'-'}</div><div class="sub">昨日 ¥${r.yIncome??0}</div></div>
+      </div>
+    </div>
+    <div class="goal">
+      <div class="gt"><i style="background:${peakOk?'#2e7d32':'#c62828'}"></i> 高峰计费占比</div>
+      <div class="gr"><span>当前占比</span><span>${r.peak??0}%</span></div>
+      <div class="gr"><span>目标</span><span>≥ 45%</span></div>
+      <div class="gr"><span>工作日高峰计费</span><span>${r.peakHours??0}h</span></div>
+      <div class="gr"><span>累计工作日高峰</span><span>${r.totalPeak??0}h</span></div>
+      <div class="gr"><span>昨日高峰计费</span><span>${r.yPeakHours??0}h</span></div>
+      <div class="gr"><span>差距</span><span style="color:${peakOk?'#2e7d32':'#c62828'}">${peakOk?'✅ 已达标':'差 '+((45-(r.peak||0))).toFixed(1)+'%'}</span></div>
+    </div>
+    <div class="goal">
+      <div class="gt"><i style="background:${thresholdOk?'#2e7d32':'#c62828'}"></i> 入围门槛</div>
+      <div class="gr"><span>当前入围门槛</span><span>${thresholdVal>0?thresholdVal+'h':'-'}</span></div>
+      <div class="gr"><span>总计费时长</span><span>${totalH}h</span></div>
+      <div class="gr"><span>入围状态</span><span style="font-weight:600;color:${thresholdOk?'#2e7d32':'#c62828'}">${thresholdOk?'✅ 是':'❌ 否'}</span></div>
+      ${thresholdOk?'':'<div class="gr"><span>当前入围差额</span><span style="color:#c62828;font-weight:600">'+((r.gap||0)<0?r.gap+'h':'-')+'</span></div>'}
+      <div class="gr"><span>剩余每天最低计费</span><span style="color:#c62828;font-weight:600">${r.dailyMin??'-'}h</span></div>
+      <div class="gr"><span>本月剩余时长</span><span>${r.monthRemainH??'-'}h</span></div>
+      <div class="gr"><span>本月剩余天数</span><span>${r.monthRemainDays??'-'}</span></div>
+      <div class="gr"><span>绑车天数</span><span>${r.bindDays??'-'}</span></div>
+    </div>
+    <div class="goal">
+      <div class="gt"><i style="background:#1a1a2e"></i> 昨日明细</div>
+      <div class="gr"><span>昨日完单</span><span>${r.yOrders??0} 单</span></div>
+      <div class="gr"><span>昨日计费时长</span><span>${r.yHours??0}h</span></div>
+      <div class="gr"><span>昨日基础流水</span><span>¥${r.yIncome??0}</span></div>
+      <div class="gr"><span>昨日高峰计费</span><span>${r.yPeakHours??0}h</span></div>
+      <div class="gr"><span>昨日累计时长</span><span>${r.yTotalHours??'-'}h</span></div>
+      <div class="gr"><span>昨日累计流水</span><span>¥${r.yTotalIncome??'-'}</span></div>
+      <div class="gr"><span>昨日累计完单</span><span>${r.yTotalOrders??'-'}</span></div>
+    </div>
+    <div class="goal">
+      <div class="gt"><i style="background:#888"></i> 其他</div>
+      <div class="gr"><span>档位</span><span>${r.tier??'-'}</span></div>
+      <div class="gr"><span>快优订单占比</span><span>${r.express??0}%</span></div>
+      <div class="gr"><span>快优单量</span><span>${r.expressQty??'-'}</span></div>
+    </div>
+    ${records.length>1?`<div class="card" style="margin-top:14px"><div class="card-title">📜 历史记录</div>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>日期</th><th>入围</th><th>档位</th><th>服务分</th><th>时长</th><th>完单</th><th>流水</th><th>门槛</th><th>差额</th></tr></thead>
+      <tbody>${records.map(x=>{const xOk=x.threshold!=null && x.hours!=null?x.hours>=x.threshold:(x.status==='是'||x.status==='已入围');return `<tr><td>${x.date}</td><td><span class="tag ${xOk?'tag-green':'tag-yellow'}">${xOk?'是':'否'}</span></td><td>${x.tier||'-'}</td><td>${x.score??'-'}</td><td>${x.hours??'-'}h</td><td>${x.mOrders??'-'}</td><td>¥${x.mIncome??'-'}</td><td>${x.threshold?x.threshold+'h':'-'}</td><td style="color:#c62828">${!xOk&&((x.gap||0)<0)?x.gap:'-'}</td></tr>`}).join('')}</tbody></table></div>
+    </div>`:''}
+  `;
+}
+
+function show(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500)}
+
+// 启动
+(function(){const s=getSession();if(s)enterApp()})();
+</script>
+</body>
+</html>
